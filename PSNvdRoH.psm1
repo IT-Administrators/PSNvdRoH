@@ -492,7 +492,9 @@ function Get-NvdCveHistory {
         Optional. End of the change date range. Must be used with ChangeStartDate.
 
     .PARAMETER EventName
-        Optional. Filter by one event name.
+        Optional. Filter by one event name: CPE Deprecation Remap, CVE CISA KEV Update,
+        CVE Modified, CVE Rejected, CVE Translated, CVE Unrejected, Initial Analysis,
+        Modified Analysis, New CVE Received, or Reanalysis.
 
     .PARAMETER ResultsPerPage
         Optional. Number of results per page.
@@ -548,8 +550,19 @@ function Get-NvdCveHistory {
         [string[]]$CveIDs,
 
         [Parameter(ValueFromPipelineByPropertyName)]
-        [ValidateCount(1,1)]
-        [string[]]$EventName,
+        [ValidateSet(
+            'CPE Deprecation Remap',
+            'CVE CISA KEV Update',
+            'CVE Modified',
+            'CVE Rejected',
+            'CVE Translated',
+            'CVE Unrejected',
+            'Initial Analysis',
+            'Modified Analysis',
+            'New CVE Received',
+            'Reanalysis'
+        )]
+        [string]$EventName,
 
         [Parameter(ValueFromPipelineByPropertyName)]
         [ValidateRange(1,2000)]
@@ -586,7 +599,7 @@ function Get-NvdCveHistory {
             }
 
             if ($key -eq 'EventName') {
-                $params.EventName = @($PSBoundParameters[$key])[0]
+                $params.EventName = $PSBoundParameters[$key]
             }
             else {
                 $params.$key = $PSBoundParameters[$key]

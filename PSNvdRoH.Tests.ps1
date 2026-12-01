@@ -204,7 +204,18 @@ InModuleScope PSNvdRoH {
                     $result.StartIndex | Should -Be 20
                 }
 
-                It "Passes one event name as a scalar parameter" {
+                It "Offers all supported event names for tab completion" {
+                    $eventNameParameter = (Get-Command Get-NvdCveHistory).Parameters['EventName']
+                    $validateSet = $eventNameParameter.Attributes |
+                        Where-Object { $_ -is [System.Management.Automation.ValidateSetAttribute] }
+
+                    $validateSet.ValidValues | Should -Contain "Initial Analysis"
+                    $validateSet.ValidValues | Should -Contain "CVE Modified"
+                    $validateSet.ValidValues | Should -Contain "Reanalysis"
+                    $validateSet.ValidValues.Count | Should -Be 10
+                }
+
+                It "Passes a supported event name as a scalar parameter" {
                     Mock -CommandName Invoke-NvdHistoryApi -MockWith {
                         param($client, $params)
                         return ($params | ConvertTo-Json -Depth 4)
@@ -213,6 +224,11 @@ InModuleScope PSNvdRoH {
                     $result = Get-NvdCveHistory -EventName "Initial Analysis"
                     $result.EventName | Should -Be "Initial Analysis"
                     $result.EventName | Should -BeOfType [string]
+                }
+
+                It "Rejects an unsupported event name" {
+                    { Get-NvdCveHistory -EventName "Unknown Event" } |
+                        Should -Throw
                 }
 
                 It "Rejects multiple event names" {
