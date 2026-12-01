@@ -16,8 +16,13 @@ public class NvdApiClient
     private readonly HttpClient _http;
 
     public NvdApiClient(string? apiKey = null)
+        : this(new HttpClient(), apiKey)
     {
-        _http = new HttpClient();
+    }
+
+    public NvdApiClient(HttpClient httpClient, string? apiKey = null)
+    {
+        _http = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
         if (!string.IsNullOrEmpty(apiKey))
         {
             _http.DefaultRequestHeaders.Add("apiKey", apiKey);
@@ -34,8 +39,23 @@ public class NvdApiClient
 
         if (!response.IsSuccessStatusCode)
         {
-            throw new HttpRequestException(
-                $"NVD API returned {(int)response.StatusCode} ({response.ReasonPhrase}): {content}");
+            throw new HttpRequestException($"NVD API returned {(int)response.StatusCode} ({response.ReasonPhrase}): {content}");
+        }
+
+        return content;
+    }
+
+    public async Task<string> GetCveHistoryAsync(CveHistoryQueryParameters parameters)
+    {
+        var query = QueryStringBuilder.ToQueryString(parameters);
+        var url = $"https://services.nvd.nist.gov/rest/json/cvehistory/2.0{query}";
+
+        var response = await _http.GetAsync(url);
+        var content = await response.Content.ReadAsStringAsync();
+
+        if (!response.IsSuccessStatusCode)
+        {
+            throw new HttpRequestException($"NVD API returned {(int)response.StatusCode} ({response.ReasonPhrase}): {content}");
         }
 
         return content;

@@ -127,6 +127,41 @@ public static class QueryStringBuilder
     }
 
     /// <summary>
+    /// Converts CVE History API parameters to a query string.
+    /// </summary>
+    public static string ToQueryString(CveHistoryQueryParameters p)
+    {
+        ValidateHistoryParameters(p);
+
+        var q = HttpUtility.ParseQueryString(string.Empty);
+
+        var cveIds = p.CveIDs?.Where(id => !string.IsNullOrWhiteSpace(id)).ToArray();
+        if (cveIds is { Length: > 0 })
+            q["cveId"] = string.Join(",", cveIds);
+
+        if (!string.IsNullOrWhiteSpace(p.EventName))
+            q["eventName"] = p.EventName;
+
+        AddHistoryDate(q, "changeStartDate", p.ChangeStartDate);
+        AddHistoryDate(q, "changeEndDate", p.ChangeEndDate);
+
+        if (p.ResultsPerPage.HasValue)
+            q["resultsPerPage"] = p.ResultsPerPage.Value.ToString();
+
+        if (p.StartIndex.HasValue)
+            q["startIndex"] = p.StartIndex.Value.ToString();
+
+        var result = q.ToString();
+        return string.IsNullOrEmpty(result) ? string.Empty : "?" + result;
+    }
+
+    private static void AddHistoryDate(System.Collections.Specialized.NameValueCollection query, string name, DateTime? value)
+    {
+        if (value.HasValue)
+            query[name] = value.Value.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss.fffZ");
+    }
+
+    /// <summary>
     /// Extracts the correct string representation of an enum value.
     /// If the enum member has an EnumMemberAttribute, its Value is used.
     /// Otherwise, the enum's name is used.
@@ -189,5 +224,11 @@ public static class QueryStringBuilder
         if (p.IsVulnerable == true && string.IsNullOrEmpty(p.CpeName)){
             throw new InvalidOperationException("isVulnerable requires cpeName.");
         }
+    }
+
+    private static void ValidateHistoryParameters(CveHistoryQueryParameters p)
+    {
+        if ((p.ChangeStartDate != null) ^ (p.ChangeEndDate != null))
+            throw new InvalidOperationException("Both changeStartDate and changeEndDate must be specified together.");
     }
 }

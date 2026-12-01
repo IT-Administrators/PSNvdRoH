@@ -150,5 +150,60 @@ namespace NvdClient.Tests
             var ex = Assert.Throws<InvalidOperationException>(() => QueryStringBuilder.ToQueryString(parameters));
             Assert.Contains("isVulnerable requires cpeName", ex.Message);
         }
+
+        [Fact]
+        public void ToQueryString_IncludesCveHistoryParameters()
+        {
+            var parameters = new CveHistoryQueryParameters
+            {
+                ChangeStartDate = new DateTime(2025, 1, 1, 0, 0, 0, DateTimeKind.Utc),
+                ChangeEndDate = new DateTime(2025, 1, 31, 23, 59, 59, DateTimeKind.Utc),
+                CveIDs = new[] { "CVE-2025-1234", "CVE-2025-5678" },
+                EventName = "Initial Analysis",
+                ResultsPerPage = 100,
+                StartIndex = 20
+            };
+
+            var query = QueryStringBuilder.ToQueryString(parameters);
+            var values = HttpUtility.ParseQueryString(query.Substring(1));
+
+            Assert.Equal("CVE-2025-1234,CVE-2025-5678", values["cveId"]);
+            Assert.Equal("Initial Analysis", values["eventName"]);
+            Assert.Equal("2025-01-01T00:00:00.000Z", values["changeStartDate"]);
+            Assert.Equal("2025-01-31T23:59:59.000Z", values["changeEndDate"]);
+            Assert.Equal("100", values["resultsPerPage"]);
+            Assert.Equal("20", values["startIndex"]);
+            Assert.Equal(6, values.AllKeys.Length);
+        }
+
+        [Fact]
+        public void ToQueryString_ThrowsWhenCveHistoryStartDateIsProvidedWithoutEndDate()
+        {
+            var parameters = new CveHistoryQueryParameters
+            {
+                ChangeStartDate = new DateTime(2025, 1, 1, 0, 0, 0, DateTimeKind.Utc)
+            };
+
+            var ex = Assert.Throws<InvalidOperationException>(() => QueryStringBuilder.ToQueryString(parameters));
+            Assert.Contains("changeStartDate and changeEndDate", ex.Message);
+        }
+
+        [Fact]
+        public void ToQueryString_ThrowsWhenCveHistoryEndDateIsProvidedWithoutStartDate()
+        {
+            var parameters = new CveHistoryQueryParameters
+            {
+                ChangeEndDate = new DateTime(2025, 1, 31, 0, 0, 0, DateTimeKind.Utc)
+            };
+
+            var ex = Assert.Throws<InvalidOperationException>(() => QueryStringBuilder.ToQueryString(parameters));
+            Assert.Contains("changeStartDate and changeEndDate", ex.Message);
+        }
+
+        [Fact]
+        public void ToQueryString_AllowsCveHistoryWithoutOptionalFilters()
+        {
+            Assert.Equal(string.Empty, QueryStringBuilder.ToQueryString(new CveHistoryQueryParameters()));
+        }
     }
 }
