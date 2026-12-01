@@ -478,6 +478,3 @@ function Invoke-NvdApi {
     )
     return $Client.GetCvesAsync($Params).GetAwaiter().GetResult()
 }
-
-# Export the public function from the module
-Export-ModuleMember -Function Get-NvdCve
