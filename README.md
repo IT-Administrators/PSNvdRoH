@@ -169,7 +169,25 @@ $lastWeek = (Get-Date).AddDays(-7)
 Get-NvdCve -LastModStartDate $lastWeek -LastModEndDate (Get-Date) -ResultsPerPage 50
 ```
 
-#### 7. Pagination
+#### 7. CVE Change History
+
+Query the NVD CVE Change History API with an optional date range, CVE ID list,
+single event name, and pagination:
+
+```powershell
+# Changes from the last week
+Get-NvdCveHistory -ChangeStartDate (Get-Date).AddDays(-7) -ChangeEndDate (Get-Date)
+
+# Changes for selected CVEs and one event type
+Get-NvdCveHistory -CveIDs "CVE-2025-1234","CVE-2025-5678" `
+                  -EventName "Initial Analysis" `
+                  -ResultsPerPage 100
+```
+
+`ChangeStartDate` and `ChangeEndDate` must be specified together. The `EventName`
+parameter accepts one event value.
+
+#### 8. Pagination
 
 Handle large result sets:
 
@@ -183,7 +201,7 @@ Get-NvdCve -KeywordSearch "Windows" -StartIndex 100 -ResultsPerPage 100
 
 To iterate over all results you need to wrap the ```Get-NvdCve``` function in a loop.
 
-#### 8. Combined Filters
+#### 9. Combined Filters
 
 Use multiple filters together:
 
@@ -198,7 +216,7 @@ Get-NvdCve -KeywordSearch "Windows" `
            -ResultsPerPage 50
 ```
 
-#### 9. Using an API Key
+#### 10. Using an API Key
 
 Increase request limits with an API key:
 

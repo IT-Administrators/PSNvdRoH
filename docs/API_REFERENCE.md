@@ -7,6 +7,7 @@
     1. [PowerShell Functions](#powershell-functions)
         1. [Public Cmdlets](#public-cmdlets)
             1. [`Get-NvdCve`](#get-nvdcve)
+            1. [`Get-NvdCveHistory`](#get-nvdcvehistory)
         1. [Private Functions](#private-functions)
             1. [`Invoke-NvdApi`](#invoke-nvdapi)
     1. [C# Classes](#c-classes)
@@ -14,6 +15,7 @@
             1. [`NvdApiClient`](#nvdapiclient)
                 1. [Constructor](#constructor)
                 1. [GetCvesAsync](#getcvesasync)
+                1. [GetCveHistoryAsync](#getcvehistoryasync)
             1. [`CveQueryParameters`](#cvequeryparameters)
                 1. [Search & Filter Properties](#search-filter-properties)
                 1. [CVSS Severity Properties](#cvss-severity-properties)
@@ -21,6 +23,7 @@
                 1. [Date Range Properties](#date-range-properties)
                 1. [Filter Flag Properties](#filter-flag-properties)
                 1. [Pagination Properties](#pagination-properties)
+            1. [`CveHistoryQueryParameters`](#cvehistoryqueryparameters)
             1. [`QueryStringBuilder`](#querystringbuilder)
                 1. [ToQueryString](#toquerystring)
     1. [Enum Types](#enum-types)
@@ -44,13 +47,13 @@ Comprehensive documentation of all classes, methods, functions, and their locati
 
 | Category | Count |
 |----------|-------|
-| **Classes** | 5 |
+| **Classes** | 6 |
 | **Enums** | 4 |
-| **Public Methods** | 2 |
-| **Public Cmdlets** | 1 |
-| **Private Functions** | 1 |
-| **Test Classes** | 1 |
-| **Unit Tests** | 7 |
+| **Public Methods** | 4 |
+| **Public Cmdlets** | 2 |
+| **Private Functions** | 2 |
+| **Test Classes** | 2 |
+| **Unit Tests** | 12 |
 
 ---
 
@@ -59,8 +62,8 @@ Comprehensive documentation of all classes, methods, functions, and their locati
 ### Public Cmdlets
 
 #### `Get-NvdCve`
-**File:** [PSNvdRoH.psm1][PSModule]  
-**Type:** Advanced Cmdlet  
+**File:** [PSNvdRoH.psm1][PSModule]
+**Type:** Advanced Cmdlet
 **Purpose:** Query the National Vulnerability Database (NVD) CVE API v2.0
 
 **Signature:**
@@ -147,13 +150,30 @@ Get-NvdCve -CvssV3Severity "CRITICAL" -NoRejected
 Get-NvdCve -KeywordSearch "Windows" -StartIndex 0 -ResultsPerPage 100
 ```
 
+#### `Get-NvdCveHistory`
+**File:** [PSNvdRoH.psm1][PSModule]
+**Type:** Advanced Cmdlet
+**Purpose:** Query the NVD CVE Change History API v2.0
+
+**Parameters:** `ApiKey`, `ChangeStartDate`, `ChangeEndDate`, `CveIDs`,
+`EventName`, `ResultsPerPage`, and `StartIndex`. The change dates must be
+specified together, `CveIDs` accepts multiple IDs, and `EventName` accepts one
+value.
+
+**Example:**
+```powershell
+Get-NvdCveHistory -ChangeStartDate (Get-Date).AddDays(-7) `
+                  -ChangeEndDate (Get-Date) `
+                  -ResultsPerPage 100
+```
+
 ---
 
 ### Private Functions
 
 #### `Invoke-NvdApi`
-**File:** [PSNvdRoH.psm1][PSModule]  
-**Type:** Helper Function  
+**File:** [PSNvdRoH.psm1][PSModule]
+**Type:** Helper Function
 **Purpose:** Execute async C# API call and return result
 
 **Signature:**
@@ -170,6 +190,13 @@ Invoke-NvdApi -Client <NvdApiClient> -Params <CveQueryParameters>
 **Returns:** string (raw JSON response)
 
 **Internal Use Only:** Called by `Get-NvdCve` to bridge async C# to sync PowerShell
+
+#### `Invoke-NvdHistoryApi`
+**File:** [PSNvdRoH.psm1][PSModule]
+**Type:** Helper Function
+**Purpose:** Execute the async C# CVE History API call and return its raw JSON response
+
+**Internal Use Only:** Called by `Get-NvdCveHistory`
 
 ---
 
@@ -212,6 +239,14 @@ public Task<string> GetCvesAsync(CveQueryParameters parameters)
   var parameters = new CveQueryParameters { KeywordSearch = new[] { "Apache" } };
   var jsonResponse = await client.GetCvesAsync(parameters);
   ```
+
+##### GetCveHistoryAsync
+```csharp
+public Task<string> GetCveHistoryAsync(CveHistoryQueryParameters parameters)
+```
+- **Parameters:** `parameters` — CVE History API query parameters
+- **Returns:** Raw JSON response from `https://services.nvd.nist.gov/rest/json/cvehistory/2.0`
+- **Throws:** `HttpRequestException` on network or HTTP errors
 
 ---
 
@@ -285,6 +320,21 @@ var parameters = new CveQueryParameters
     ResultsPerPage = 50
 };
 ```
+
+---
+
+#### `CveHistoryQueryParameters`
+**File:** [NvdClient/CveHistoryQueryParameters.cs][Nvdclient/Cvehistoryqueryparameters]
+**Purpose:** Strongly typed parameters for the NVD CVE History API
+
+| Property | Type | API Parameter |
+|----------|------|---------------|
+| `ChangeStartDate` | DateTime? | `changeStartDate` (requires `ChangeEndDate`) |
+| `ChangeEndDate` | DateTime? | `changeEndDate` (requires `ChangeStartDate`) |
+| `CveIDs` | string[]? | `cveId` (comma-separated) |
+| `EventName` | string? | `eventName` (single value) |
+| `ResultsPerPage` | int? | `resultsPerPage` |
+| `StartIndex` | int? | `startIndex` |
 
 ---
 

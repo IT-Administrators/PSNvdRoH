@@ -2,7 +2,7 @@ PROJECT = NvdClient
 CONFIG = Release
 OUTPUT_DIR = dist
 
-DLL_PATH = $(shell find $(PROJECT)/bin/$(CONFIG) -name "$(PROJECT).dll" | head -n 1)
+DLL_PATH = $(PROJECT)/bin/$(CONFIG)/net8.0/$(PROJECT).dll
 
 all: build copy
 
