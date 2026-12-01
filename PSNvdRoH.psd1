@@ -9,7 +9,7 @@
     Description = 'Cross-platform PowerShell module to query the National Vulnerability Database.'
     PowerShellVersion = '3.0'
     CompatiblePSEditions = @('Desktop','Core')
-    FunctionsToExport = @('Get-NvdCve')
+    FunctionsToExport = @('Get-NvdCve', 'Get-NvdCveHistory')
     FileList = @('PSNvdRoH.psm1')
     PrivateData = @{
         PSData = @{

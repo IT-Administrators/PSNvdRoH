@@ -6,9 +6,8 @@
     This module provides a high-level PowerShell interface for querying CVE data
     from the NVD API using a strongly-typed C# client library.
 
-    It automatically loads the NvdClient.dll assembly and exposes the Get-NvdCve
-    cmdlet, which supports all documented API parameters including CVSS v4 metrics,
-    CISA KEV catalog filters, and comprehensive CVE metadata filtering.
+    It automatically loads the NvdClient.dll assembly and exposes Get-NvdCve for
+    vulnerability searches and Get-NvdCveHistory for CVE change history queries.
 
 .NOTES
     Author: IT-Administrators
@@ -471,10 +470,176 @@ function Get-NvdCve {
     }
 }
 
+function Get-NvdCveHistory {
+    <#
+    .SYNOPSIS
+        Queries the NVD CVE History API v2.0.
+
+    .DESCRIPTION
+        Retrieves CVE change history, optionally filtered by change date range, CVE identifiers, event name, or pagination.
+
+    .PARAMETER ApiKey
+        Optional. Your NVD API key for higher request rate limits (120 requests per hour with key, 10 without).
+        If not provided, requests are rate-limited to 10 per hour. Can be passed via pipeline by property name.
+
+    .PARAMETER CveIDs
+        Optional. One or more CVE identifiers to filter the history results.
+
+    .PARAMETER ChangeStartDate
+        Optional. Start of the change date range. Must be used with ChangeEndDate.
+
+    .PARAMETER ChangeEndDate
+        Optional. End of the change date range. Must be used with ChangeStartDate.
+
+    .PARAMETER EventName
+        Optional. Filter by one event name.
+
+    .PARAMETER ResultsPerPage
+        Optional. Number of results per page.
+
+    .PARAMETER StartIndex
+        Optional. Zero-based result offset.
+
+    .EXAMPLE
+        Get-NvdCveHistory -ChangeStartDate (Get-Date).AddDays(-7) -ChangeEndDate (Get-Date)
+
+    .EXAMPLE
+        Get-NvdCveHistory -CveIDs "CVE-2025-1234","CVE-2025-5678" -ResultsPerPage 100
+
+    .OUTPUTS
+            System.Object[]
+            PSCustomObject containing CVE history events from the API response.
+
+    .NOTES
+        Author: IT-Administrators
+        Version: 2.0
+        API Documentation: https://nvd.nist.gov/developers/vulnerability-change-history
+
+        Rate Limits:
+        - Without API key: 10 requests per hour
+        - With API key: 120 requests per hour
+
+        Parameter Combination Rules:
+        - ChangeStartDate and ChangeEndDate must be specified together
+
+        Error Handling:
+        - Parameter validation errors are caught and reported with InvalidArgument category
+        - Network/HTTP errors are reported with ConnectionError category
+        - Unexpected errors are reported with NotSpecified category
+
+    .LINK
+        https://nvd.nist.gov/developers
+
+        https://github.com/IT-Administrators/PSNvdRoH
+    #>
+    [CmdletBinding(DefaultParameterSetName = 'None')]
+    param(
+        # API KEY
+        [Parameter(ValueFromPipelineByPropertyName)]
+        [string]$ApiKey,
+
+        [Parameter(ValueFromPipelineByPropertyName)]
+        [datetime]$ChangeStartDate,
+
+        [Parameter(ValueFromPipelineByPropertyName)]
+        [datetime]$ChangeEndDate,
+
+        [Parameter(ValueFromPipelineByPropertyName)]
+        [string[]]$CveIDs,
+
+        [Parameter(ValueFromPipelineByPropertyName)]
+        [ValidateCount(1,1)]
+        [string[]]$EventName,
+
+        [Parameter(ValueFromPipelineByPropertyName)]
+        [ValidateRange(1,2000)]
+        [int]$ResultsPerPage,
+
+        [Parameter(ValueFromPipelineByPropertyName)]
+        [ValidateRange(0,[int]::MaxValue)]
+        [int]$StartIndex
+    )
+
+    begin {
+        # Instantiate the C# HTTP client with optional API key
+        Write-Verbose "Initializing NVD API client..."
+        $client = [NvdClient.NvdApiClient]::new($ApiKey)
+
+        if ($ApiKey) {
+            Write-Verbose "NVD API client initialized with API key (rate limit: 120 requests/hour)"
+        }
+        else {
+            Write-Verbose "NVD API client initialized without API key (rate limit: 10 requests/hour)"
+        }
+    }
+
+    process {
+        if ($PSBoundParameters.ContainsKey('ChangeStartDate') -xor $PSBoundParameters.ContainsKey('ChangeEndDate')) {
+            throw "ChangeStartDate and ChangeEndDate must be specified together."
+        }
+
+        $params = [NvdClient.CveHistoryQueryParameters]::new()
+
+        foreach ($key in $PSBoundParameters.Keys) {
+            if ($key -eq 'ApiKey') {
+                continue
+            }
+
+            if ($key -eq 'EventName') {
+                $params.EventName = @($PSBoundParameters[$key])[0]
+            }
+            else {
+                $params.$key = $PSBoundParameters[$key]
+            }
+        }
+
+        try {
+            $json = Invoke-NvdHistoryApi -Client $client -Params $params
+
+            if (-not $json) {
+                Write-Verbose "No JSON response received from NVD CVE History API."
+                return
+            }
+
+            $json | ConvertFrom-Json
+        }
+        catch [InvalidOperationException] {
+            if ($_.Exception.InnerException) {
+                $errorMessage = "Invalid parameter combination: $($_.Exception.InnerException.Message)"
+            }
+            else {
+                $errorMessage = "Invalid parameter combination: $($_.Exception.Message)"
+            }
+            Write-Error -Message $errorMessage -Category InvalidArgument -ErrorAction Stop
+        }
+        catch [System.Net.Http.HttpRequestException] {
+            $errorMessage = "Failed to connect to NVD CVE History API: $($_.Exception.Message)"
+            Write-Error -Message $errorMessage -Category ConnectionError -ErrorAction Stop
+        }
+        catch {
+            $errorMessage = "An error occurred while querying the NVD CVE History API: $($_.Exception.Message)"
+            Write-Error -Message $errorMessage -Category NotSpecified -ErrorAction Stop
+        }
+    }
+
+    end {
+        Write-Verbose "NVD CVE History query operation completed"
+    }
+
+}
+
 function Invoke-NvdApi {
     param(
         $Client,
         $Params
     )
     return $Client.GetCvesAsync($Params).GetAwaiter().GetResult()
+}
+
+function Invoke-NvdHistoryApi {
+    param(
+        $Client,
+        $Params
+    )
+    return $Client.GetCveHistoryAsync($Params).GetAwaiter().GetResult()
 }

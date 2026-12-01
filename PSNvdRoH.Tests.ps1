@@ -152,5 +152,93 @@ InModuleScope PSNvdRoH {
                     Should -Throw
             }
         }
+
+        Describe "Get-NvdCveHistory PowerShell Function" {
+
+            BeforeAll {
+                Mock -CommandName Invoke-NvdHistoryApi -MockWith {
+                    return '{"cveChanges":[]}'
+                }
+            }
+
+            Context "Required Parameter Pairs" {
+
+                It "Requires ChangeStartDate and ChangeEndDate together when only the start is supplied" {
+                    { Get-NvdCveHistory -ChangeStartDate "2024-01-01" } |
+                        Should -Throw
+                }
+
+                It "Requires ChangeStartDate and ChangeEndDate together when only the end is supplied" {
+                    { Get-NvdCveHistory -ChangeEndDate "2024-01-31" } |
+                        Should -Throw
+                }
+
+                It "Allows ChangeStartDate and ChangeEndDate together" {
+                    { Get-NvdCveHistory -ChangeStartDate "2024-01-01" -ChangeEndDate "2024-01-31" } |
+                        Should -Not -Throw
+                }
+            }
+
+            Context "Parameter Passing to C# Object" {
+
+                It "Passes all supported history parameters to the API client" {
+                    Mock -CommandName Invoke-NvdHistoryApi -MockWith {
+                        param($client, $params)
+                        return ($params | ConvertTo-Json -Depth 4)
+                    }
+
+                    $result = Get-NvdCveHistory `
+                        -ChangeStartDate "2024-01-01" `
+                        -ChangeEndDate "2024-01-31" `
+                        -CveIDs "CVE-2024-1234","CVE-2024-5678" `
+                        -EventName "Initial Analysis" `
+                        -ResultsPerPage 100 `
+                        -StartIndex 20
+
+                    $result.CveIDs.Count | Should -Be 2
+                    $result.CveIDs[0] | Should -Be "CVE-2024-1234"
+                    $result.EventName | Should -Be "Initial Analysis"
+                    $result.ChangeStartDate | Should -Not -BeNullOrEmpty
+                    $result.ChangeEndDate | Should -Not -BeNullOrEmpty
+                    $result.ResultsPerPage | Should -Be 100
+                    $result.StartIndex | Should -Be 20
+                }
+
+                It "Passes one event name as a scalar parameter" {
+                    Mock -CommandName Invoke-NvdHistoryApi -MockWith {
+                        param($client, $params)
+                        return ($params | ConvertTo-Json -Depth 4)
+                    }
+
+                    $result = Get-NvdCveHistory -EventName "Initial Analysis"
+                    $result.EventName | Should -Be "Initial Analysis"
+                    $result.EventName | Should -BeOfType [string]
+                }
+
+                It "Rejects multiple event names" {
+                    { Get-NvdCveHistory -EventName "Initial Analysis","Modified Description" } |
+                        Should -Throw
+                }
+            }
+
+            Context "Execution Flow" {
+
+                It "Returns parsed history JSON" {
+                    Mock -CommandName Invoke-NvdHistoryApi -MockWith {
+                        return '{"cveChanges":[{"cveId":"CVE-2024-1234"}]}'
+                    }
+
+                    $result = Get-NvdCveHistory -CveIDs "CVE-2024-1234"
+                    $result.cveChanges[0].cveId | Should -Be "CVE-2024-1234"
+                }
+
+                It "Handles an empty API response gracefully" {
+                    Mock -CommandName Invoke-NvdHistoryApi -MockWith { "" }
+
+                    $result = Get-NvdCveHistory
+                    $result | Should -BeNullOrEmpty
+                }
+            }
+        }
     }
 }
