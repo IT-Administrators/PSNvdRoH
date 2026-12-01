@@ -185,7 +185,10 @@ Get-NvdCveHistory -CveIDs "CVE-2025-1234","CVE-2025-5678" `
 ```
 
 `ChangeStartDate` and `ChangeEndDate` must be specified together. The `EventName`
-parameter accepts one event value.
+parameter accepts one event value and tab-completes the supported values: `CPE
+Deprecation Remap`, `CVE CISA KEV Update`, `CVE Modified`, `CVE Rejected`,
+`CVE Translated`, `CVE Unrejected`, `Initial Analysis`, `Modified Analysis`,
+`New CVE Received`, and `Reanalysis`.
 
 #### 8. Pagination
 

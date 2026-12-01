@@ -158,7 +158,7 @@ Get-NvdCve -KeywordSearch "Windows" -StartIndex 0 -ResultsPerPage 100
 **Parameters:** `ApiKey`, `ChangeStartDate`, `ChangeEndDate`, `CveIDs`,
 `EventName`, `ResultsPerPage`, and `StartIndex`. The change dates must be
 specified together, `CveIDs` accepts multiple IDs, and `EventName` accepts one
-value.
+value from the API's supported event names (with PowerShell tab completion).
 
 **Example:**
 ```powershell
