@@ -1,0 +1,58 @@
+name: Test
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: Test on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-latest
+          - macos-latest
+          - windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Run C# tests
+        run: dotnet test --configuration Release
+
+      - name: Stage tested DLL for PowerShell tests
+        shell: pwsh
+        run: Copy-Item NvdClient/bin/Release/net8.0/NvdClient.dll dist/NvdClient.dll -Force
+
+      - name: Install PowerShell on Linux
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y wget apt-transport-https software-properties-common
+          wget -q https://packages.microsoft.com/config/ubuntu/22.04/packages-microsoft-prod.deb
+          sudo dpkg -i packages-microsoft-prod.deb
+          sudo apt-get update
+          sudo apt-get install -y powershell
+
+      - name: Run PowerShell tests
+        shell: pwsh
+        run: |
+          pwsh --version
+          Invoke-Pester -Output Detailed
+
+      - name: Build distributable DLL
+        run: dotnet build NvdClient/NvdClient.csproj --configuration Release --no-restore
+
+      - name: Copy distributable DLL
+        shell: pwsh
+        run: Copy-Item NvdClient/bin/Release/net8.0/NvdClient.dll dist/NvdClient.dll -Force
