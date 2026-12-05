@@ -7,10 +7,10 @@
     Author = 'IT-Administrators'
     Copyright = '(c) 2026 PSNvdRoH'
     Description = 'Cross-platform PowerShell module to query the National Vulnerability Database.'
-    PowerShellVersion = '3.0'
-    CompatiblePSEditions = @('Desktop','Core')
+    PowerShellVersion = '7.4'
+    CompatiblePSEditions = @('Core')
     FunctionsToExport = @('Get-NvdCve', 'Get-NvdCveHistory')
-    FileList = @('PSNvdRoH.psm1')
+    FileList = @('PSNvdRoH.psm1', 'dist/NvdClient.dll')    
     PrivateData = @{
         PSData = @{
             ProjectUri = 'https://github.com/IT-Administrators/PSNvdRoH'

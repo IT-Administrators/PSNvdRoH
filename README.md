@@ -31,7 +31,7 @@ Whether you're planning infrastructure deployments, conducting security complian
 
 ### Prerequisites
 
-- **PowerShell**: PowerShell Core 7.0+
+- **PowerShell**: PowerShell Core 7.4+
 - **Operating Systems**: Windows, Linux, Mac
 - **.NET Runtime**: .NET 8.0+ (for the C# library)
 - **NVD API Key** (optional): Get one from [NVD][Get an API Key]
