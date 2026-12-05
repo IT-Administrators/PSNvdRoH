@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 jobs:
-  test:
+  dotnet-tests:
     name: Test on ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
 
@@ -34,6 +34,35 @@ jobs:
         shell: pwsh
         run: Copy-Item NvdClient/bin/Release/net8.0/NvdClient.dll dist/NvdClient.dll -Force
 
+      - name: Upload tested DLL
+        uses: actions/upload-artifact@v4
+        with:
+          name: nvdclient-${{ matrix.os }}
+          path: dist/NvdClient.dll
+
+  pester-tests:
+    name: Run Pester on ${{ matrix.os }}
+    needs: dotnet-tests
+    runs-on: ${{ matrix.os }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-latest
+          - macos-latest
+          - windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download tested DLL
+        uses: actions/download-artifact@v4
+        with:
+          name: nvdclient-${{ matrix.os }}
+          path: dist
+
       - name: Install PowerShell on Linux
         if: runner.os == 'Linux'
         run: |
@@ -49,10 +78,4 @@ jobs:
         run: |
           pwsh --version
           Invoke-Pester -Output Detailed
-
-      - name: Build distributable DLL
-        run: dotnet build NvdClient/NvdClient.csproj --configuration Release --no-restore
-
-      - name: Copy distributable DLL
-        shell: pwsh
-        run: Copy-Item NvdClient/bin/Release/net8.0/NvdClient.dll dist/NvdClient.dll -Force
+      
